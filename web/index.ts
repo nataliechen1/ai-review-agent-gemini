@@ -123,11 +123,11 @@ async function callGeminiGenerateContent(args: {
 
 class GeminiAiProvider implements AiCodeReviewProvider {
   // The provider does not support the "add extra context" feature (e.g., attaching additional files or notes beyond what Gerrit already sends)
-  supports_add_context = false;
+  supports_add_context = true;
   // The provider does not maintain or accept chat history. Each request is treated as a fresh, stateless call
-  supports_history = false;
+  supports_history = true;
   // The provider doesn’t expose extra "more" actions beyond the ones defined in getActions()
-  supports_more_menu = false;
+  supports_more_menu = true;
   //  The provider can operate on the current change (e.g., review/explain the active Gerrit change)
   supports_this_change = true;
 
@@ -201,6 +201,7 @@ class GeminiAiProvider implements AiCodeReviewProvider {
 
     try {
       const changeId = req.change?._number;
+      const project = req.change?.project;
       // We'll take the first 10 files to avoid hitting token limits or browser timeouts
       const filesToReview = (req.files || []).slice(0, 10);
       const patchPlaceholder = "{{patch}}";
@@ -213,7 +214,7 @@ class GeminiAiProvider implements AiCodeReviewProvider {
         // Fetch the diff from Gerrit REST API
         // Endpoint: /changes/{change-id}/revisions/current/files/{file-id}/diff
         const diff: DiffInfo = await this.plugin.restApi().get(
-          `/changes/${changeId}/revisions/current/files/${encodeURIComponent(file.path)}/diff?context=ALL`
+          `/changes/${encodeURIComponent(project)}~${changeId}/revisions/current/files/${encodeURIComponent(file.path)}/diff?context=ALL`
         );
 
         // Extract the 'after' lines (the new code)
